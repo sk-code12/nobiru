@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#8ecae6">
+<title>のびるわんこ</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,"Hiragino Sans","Yu Gothic",sans-serif;background:#f4efe6;color:#3a2e25;overscroll-behavior:none}
+header{padding:12px 14px 6px;display:flex;justify-content:space-between;align-items:center}
+header h1{font-size:18px}
+#dogname{font-size:13px;color:#7a6455}
+.big{font-size:40px;font-weight:800;text-align:center;letter-spacing:1px}
+.big small{font-size:16px;font-weight:600}
+.sub{text-align:center;font-size:12px;color:#7a6455;margin-bottom:6px}
+.sceneBox{position:relative;margin:0 10px}
+#sceneWrap{position:relative;height:250px;overflow-x:auto;overflow-y:hidden;border-radius:14px;box-shadow:inset 0 0 0 2px #0001;-webkit-overflow-scrolling:touch}
+#track{position:relative;height:250px}
+#scene{position:sticky;left:0;top:0;display:block;height:250px}
+#scaleLbl{position:absolute;right:8px;top:6px;font-size:11px;background:#fff9;padding:2px 6px;border-radius:8px;pointer-events:none;z-index:2}
+#posLbl{position:absolute;left:8px;top:6px;font-size:11px;background:#fff9;padding:2px 6px;border-radius:8px;pointer-events:none;z-index:2}
+.row{display:flex;gap:8px;padding:8px 10px}
+button{flex:1;border:none;border-radius:12px;padding:12px 6px;font-size:14px;font-weight:700;background:#fff;color:#3a2e25;box-shadow:0 2px 0 #0002}
+button.pri{background:#e07a3f;color:#fff}
+button.on{background:#2a9d8f;color:#fff}
+.card{background:#fff;margin:8px 10px;border-radius:14px;padding:12px;box-shadow:0 2px 0 #0001}
+.card h3{font-size:14px;margin-bottom:8px}
+#status{font-size:12px;color:#555;line-height:1.5}
+nav{position:sticky;bottom:0;display:flex;background:#fff;border-top:1px solid #0001;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{border-radius:0;box-shadow:none;font-size:12px;padding:10px 0;background:#fff}
+nav button.act{color:#e07a3f}
+.page{display:none;padding-bottom:10px}.page.show{display:block}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.breed{background:#faf6f0;border-radius:12px;padding:6px;text-align:center;font-size:11px;border:2px solid transparent}
+.breed.sel{border-color:#e07a3f;background:#fff1e6}
+.breed canvas{width:100%;height:60px}
+input[type=text],input[type=number],select{width:100%;padding:10px;border-radius:10px;border:1px solid #ccc;font-size:15px;margin:4px 0 8px}
+label{font-size:12px;color:#7a6455}
+.list>div{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed #eee;font-size:13px}
+.badges{display:flex;flex-wrap:wrap;gap:6px}
+.badge{width:62px;text-align:center;font-size:10px}
+.badge b{display:block;font-size:28px;filter:grayscale(1);opacity:.3}
+.badge.got b{filter:none;opacity:1}
+#facePrev{width:90px;height:90px;border-radius:50%;object-fit:cover;background:#eee;display:block;margin:6px auto}
+#toast{position:fixed;left:50%;top:20px;transform:translateX(-50%);background:#3a2e25;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;opacity:0;transition:.3s;z-index:9;pointer-events:none;text-align:center}
+#toast.show{opacity:1}
+#overview{width:100%;height:380px;display:block;border-radius:12px;background:#dff1fb}
+.kennel{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.kennel .k{min-width:90px;text-align:center;font-size:11px;background:#faf6f0;border-radius:10px;padding:4px;border:2px solid transparent}
+.kennel .k.sel{border-color:#2a9d8f}
+.kennel canvas{width:84px;height:50px}
+#cropBox{display:none;text-align:center}
+#cropCv{width:240px;height:240px;border-radius:50%;touch-action:none;background:#eee}
+</style>
+</head>
+<body>
+<div id="toast"></div>
+
+<!-- ホーム -->
+<div class="page show" id="p-home">
+  <header><h1>🐶 のびるわんこ</h1><span id="dogname"></span></header>
+  <div class="big"><span id="lenTxt">0</span><small id="lenUnit">m</small></div>
+  <div class="sub" id="todayTxt">今日 0 m</div>
+  <div class="sceneBox">
+    <div id="sceneWrap"><div id="track"><canvas id="scene"></canvas></div></div>
+    <div id="posLbl"></div><div id="scaleLbl"></div>
+  </div>
+  <div class="row" style="padding:6px 10px 0"><button id="toTail" style="padding:6px">⏮ しっぽへ</button><button id="toHead" style="padding:6px">顔へ ⏭</button></div>
+  <div class="row" style="padding:6px 10px 0"><button id="btnCmp" style="padding:8px">🔍 太る前と比べる</button></div>
+  <div class="sub" style="margin-top:4px">← 左にスクロールすると胴をたどってしっぽまで行けます／頭をタップするとほえます</div>
+  <div class="row">
+    <button id="btnGps" class="pri">📍 GPSでおさんぽ開始</button>
+    <button id="btnStep">👣 歩数で計測</button>
+  </div>
+  <div class="card"><h3>計測状況</h3><div id="status">停止中。ボタンを押すとおさんぽ計測を始めます。<br>※画面を開いたまま計測します（スリープ防止つき）。</div></div>
+  <div class="card">
+    <h3>手入力で追加（ウォッチ・ヘルスケアの距離など）</h3>
+    <div style="display:flex;gap:8px"><input type="number" id="manKm" step="0.01" placeholder="km" style="flex:2"><button id="btnMan" style="flex:1">追加</button></div>
+  </div>
+</div>
+
+<!-- 全体を見る -->
+<div class="page" id="p-view">
+  <header><h1>📏 全体を見る</h1></header>
+  <div class="card"><canvas id="overview"></canvas><div class="sub" id="ovTxt" style="margin-top:6px"></div></div>
+  <div class="card"><h3>📊 いろんなものと比べると</h3><div class="list" id="cmpList"></div></div>
+  <div class="card"><h3>🗽 NYタイムズスクエアから伸ばすと…</h3><div class="list" id="mapList"></div></div>
+  <div class="row"><button class="pri" id="btnSave">📷 画像で保存・共有</button></div>
+</div>
+
+<!-- 犬を選ぶ -->
+<div class="page" id="p-dog">
+  <header><h1>🐾 わんこ設定</h1></header>
+  <div class="card">
+    <h3>犬小屋</h3>
+    <div class="kennel" id="kennel"></div>
+    <div class="sub" id="nextDog" style="margin-top:6px"></div>
+  </div>
+  <div class="card">
+    <h3>🍖 体型（10kmごとに少しふっくら）</h3>
+    <div style="display:flex;gap:8px;text-align:center;font-size:12px">
+      <div style="flex:1"><canvas id="fatBefore" width="320" height="200" style="width:100%;background:#faf6f0;border-radius:10px"></canvas><div id="fatBeforeLbl"></div></div>
+      <div style="flex:1"><canvas id="fatAfter" width="320" height="200" style="width:100%;background:#fff1e6;border-radius:10px"></canvas><div id="fatAfterLbl"></div></div>
+    </div>
+  </div>
+  <div class="card" id="swapCard">
+    <h3>🔄 新しい子に交換（100kmで交換できます）</h3>
+    <div style="height:8px;background:#eee;border-radius:4px"><div id="swapBar" style="height:8px;width:0;background:#e07a3f;border-radius:4px"></div></div>
+    <div class="sub" id="swapTxt" style="margin-top:6px"></div>
+    <div class="row" style="padding:0"><button id="btnSwap" class="pri">新しい子をむかえる</button></div>
+  </div>
+  <div class="card"><h3>ダックスの種類（この子の見た目を変更）</h3><div class="grid" id="breedGrid"></div></div>
+</div>
+
+<!-- 記録 -->
+<div class="page" id="p-log">
+  <header><h1>📒 記録</h1></header>
+  <div class="card"><h3>集計</h3><div class="list" id="sumList"></div></div>
+  <div class="card"><h3>最近7日</h3><canvas id="weekCv" style="width:100%;height:140px"></canvas></div>
+  <div class="card"><h3>バッジ</h3><div class="badges" id="badgeList"></div></div>
+  <div class="card"><h3>🇺🇸 おみやげ図鑑</h3><div class="badges" id="riderList"></div></div>
+  <div class="card"><h3>❤️ ヘルスケア連携（ショートカット）</h3>
+    <div style="font-size:12px;line-height:1.6">iPhoneの「ショートカット」アプリから開くと、ヘルスケアの今日の歩行距離が自動で反映されます。アプリ内で数えた分と重複しないよう、その日の多いほうの距離にそろえます。</div>
+    <div class="list" id="hkList" style="margin-top:6px"></div>
+  </div>
+  <div class="card"><h3>設定</h3>
+    <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#3a2e25;margin-bottom:8px"><input type="checkbox" id="autoStepIn" style="width:20px;height:20px"> アプリを開いたら自動で歩数計測を始める</label>
+    <label>歩幅（歩数計測用・m）</label><input type="number" id="strideIn" step="0.01">
+    <div class="row" style="padding:0"><button id="btnReset" style="color:#c00">全データ削除</button></div>
+  </div>
+</div>
+
+<nav>
+  <button data-p="home" class="act">🏠<br>ホーム</button>
+  <button data-p="view">📏<br>全体</button>
+  <button data-p="dog">🐾<br>わんこ</button>
+  <button data-p="log">📒<br>記録</button>
+</nav>
+
+<script>
+/* ================= 犬種・毛色データ ================= */
+const BREEDS = [ // ダックスフンド 8種類（毛質×毛色）
+ {id:'d_choco',  name:'ダックス チョコタン',   base:'#5b3a29', tan:'#c98b53', belly:'#c98b53', hair:'smooth', ear:1, leg:1, snout:1},
+ {id:'d_red',    name:'ダックス レッド',       base:'#b5602b', tan:null, belly:'#c97a45', hair:'smooth', ear:1, leg:1, snout:1},
+ {id:'d_bt',     name:'ダックス ブラックタン', base:'#26211e', tan:'#b9773f', belly:'#b9773f', hair:'smooth', ear:1, leg:1, snout:1},
+ {id:'d_cream',  name:'ダックス クリーム',     base:'#e8c99a', tan:null, belly:'#f3dfbf', hair:'smooth', ear:1, leg:1, snout:1},
+ {id:'d_sdap',   name:'ダックス シルバーダップル', base:'#8b8e94', tan:'#b9773f', belly:'#b9773f', hair:'smooth', ear:1, leg:1, snout:1, spots:'#2b2b2e'},
+ {id:'d_long_r', name:'ロングダックス レッド', base:'#b5602b', tan:null, belly:'#c97a45', hair:'long', ear:1.15, leg:1, snout:1},
+ {id:'d_long_cr',name:'ロングダックス クリーム', base:'#ecd2a8', tan:null, belly:'#f5e4c8', hair:'long', ear:1.15, leg:1, snout:1},
+ {id:'d_wire',   name:'ワイヤーダックス ワイルドボア', base:'#6e5d4e', tan:'#a88b6c', belly:'#a88b6c', hair:'wire', ear:.9, leg:1, snout:1},
+];
+const RIDERS = [ // おさんぽのおみやげ（アメリカ）：地面に落ちているのを見つける
+ {id:'us_donut',e:'🍩',n:'ドーナツ',cond:(h,m)=>h>=5&&h<10},
+ {id:'us_bagel',e:'🥯',n:'ベーグル',cond:(h,m)=>h>=6&&h<11},
+ {id:'us_hotdog',e:'🌭',n:'ホットドッグ',cond:(h,m)=>h>=11&&h<15},
+ {id:'us_burger',e:'🍔',n:'ハンバーガー',cond:(h,m)=>h>=15&&h<20},
+ {id:'us_baseball',e:'⚾',n:'野球ボール',cond:(h,m)=>m>=4&&m<=9},
+ {id:'us_football',e:'🏈',n:'アメフトボール',cond:(h,m)=>m>=9||m<=1},
+ {id:'us_pumpkin',e:'🎃',n:'パンプキン',cond:(h,m)=>m==10},
+ {id:'us_turkey',e:'🦃',n:'ターキーの羽根',cond:(h,m)=>m==11},
+ {id:'us_cocoa',e:'☕',n:'ホットココア',cond:(h,m)=>m==12||m<=2},
+ {id:'us_cookie',e:'🍪',n:'クッキー',cond:(h,m)=>h>=20||h<5},
+ {id:'us_eagle',e:'🦅',n:'ハクトウワシの羽（レア）',cond:()=>Math.random()<0.03},
+];
+const BADGES = [
+ [100,'👣','100m'],[1000,'🎖️','1km'],[5000,'🥉','5km'],[10000,'🥈','10km'],[21097,'🏃','ハーフ'],
+ [42195,'🏅','フルマラソン'],[100000,'🏆','100km'],[300000,'🗻','300km'],[1000000,'🌏','1000km']];
+const LANDMARKS = [ // 比較用（長さm・おおよその値）
+ [0.4,'🐕','本物のダックス'],[12,'🚌','スクールバス'],[93,'🗽','自由の女神（台座込み）'],
+ [110,'🏈','アメフトのフィールド'],[443,'🏙️','エンパイア・ステート・ビル'],[541,'🏢','ワン・ワールド・トレード・センター'],
+ [1609,'📏','1マイル'],[2737,'🌉','ゴールデン・ゲート・ブリッジ'],[4000,'🌳','セントラルパーク（縦）'],
+ [21600,'🗽','マンハッタン島（縦）'],[42195,'🏅','ボストンマラソン'],[446000,'🏜️','グランドキャニオン（全長）'],
+ [3730000,'🛶','ミシシッピ川'],[3940000,'🇺🇸','アメリカ横断（NY〜LA 直線）'],
+ [40075000,'🌏','地球1周'],[384400000,'🌕','月までの距離']];
+const PLACES = [ // NYタイムズスクエアからのおおよその直線距離(km)・10か所
+ [3,'セントラルパーク'],[6,'ブルックリン橋'],[9,'自由の女神'],[11,'ヤンキー・スタジアム'],[21,'JFK空港'],[73,'プリンストン'],[115,'ニューヘイブン'],[130,'フィラデルフィア'],[306,'ボストン'],[330,'ワシントンD.C.']];
+
+/* ================= 保存（使えない環境でも止まらない） ================= */
+const KEY='nobiru_uchinoko_v1'; // 保存データ名（変更すると記録が引き継がれないため据え置き）
+const MEM={}; let STORE_OK=true;
+const store={
+  get(k){try{return window.localStorage.getItem(k);}catch(e){STORE_OK=false;return MEM[k]??null;}},
+  set(k,v){try{window.localStorage.setItem(k,v);}catch(e){if(e&&e.name==='QuotaExceededError')throw e;STORE_OK=false;MEM[k]=v;}},
+  del(k){try{window.localStorage.removeItem(k);}catch(e){} delete MEM[k];}
+};
+let S0=null; try{S0=JSON.parse(store.get(KEY)||'null');}catch(e){S0=null;}
+let S = S0 || {dogs:[{name:'わんこ', breed:'d_choco', face:null, born:Date.now(), meters:0}],
+  cur:0, total:0, days:{}, riders:{}, badges:{}, stride:0.7, unlocked:1, ridersOn:[]};
+S.days=S.days||{};S.riders=S.riders||{};S.badges=S.badges||{};S.ridersOn=S.ridersOn||[];S.stride=S.stride||0.7;S.unlocked=S.unlocked||1;S.total=S.total||0;
+if(!Array.isArray(S.dogs)||!S.dogs.length){S.dogs=[{name:'わんこ',breed:'d_choco',face:null,born:Date.now(),meters:0}];}
+if(!(S.cur>=0&&S.cur<S.dogs.length))S.cur=0;
+if(S.dogs[S.cur].retired){const i=S.dogs.map(d=>!d.retired).lastIndexOf(true); S.cur=i>=0?i:S.dogs.length-1;}
+{const MIG={d_cdap:'d_choco',d_pie:'d_cream',d_brindle:'d_red',d_isabel:'d_sdap',d_long_c:'d_long_r'}; // 削除した毛色の引き継ぎ先
+ S.dogs.forEach(d=>{if(!BREEDS.some(b=>b.id===d.breed)) d.breed=MIG[d.breed]||'d_choco';});}
+let errShown=false;
+function showErr(e){if(errShown)return;errShown=true;const el=document.getElementById('status');if(el)el.innerHTML='⚠ エラー：'+(e&&e.message||e)+'<br>ダウンロードしてブラウザ（Edge/Chrome/Safari）で直接開いてください。';console.error(e);}
+window.addEventListener('error',ev=>showErr(ev.error||ev.message));
+function save(){ try{store.set(KEY,JSON.stringify(S));}catch(e){toast('保存容量が不足しています（顔写真を小さくしてください）');} }
+const dog=()=>S.dogs[S.cur];
+const breedOf=id=>BREEDS.find(b=>b.id===id)||BREEDS[0];
+const todayKey=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+/* 体型：10kmごとに少しずつ太くなる（最大10段階） */
+const FAT_STEP=10000, FAT_MAX=10;
+const fatLv=m=>Math.min(FAT_MAX,Math.floor(m/FAT_STEP));
+const fatF=lv=>1+lv*0.08;
+let compareMode=false; // true のとき1段階前（太る前）の体型を表示
+const shownLv=d=>Math.max(0,fatLv(d.meters)-(compareMode?1:0));
+/* 交換：今の子が100kmに達したら、新しい子（0kmから）をむかえられる。前の子は「卒業」して犬小屋に残る */
+const SWAP_AT=100000;
+let swapMode=false;
+const canSwap=()=>dog().meters>=SWAP_AT;
+function doSwap(breedId){
+  const old=dog(), b=breedOf(breedId);
+  old.retired=true; old.retiredAt=Date.now();
+  const n=S.dogs.length+1;
+  let name=n+'代目';
+  try{const v=prompt('新しい子の名前を入力してください',name); if(v&&v.trim()) name=v.trim().slice(0,12);}catch(e){}
+  S.dogs.push({name,breed:breedId,face:null,born:Date.now(),meters:0,fatLv:0});
+  S.cur=S.dogs.length-1; S.ridersOn=[]; swapMode=false; compareMode=false;
+  save(); toast('🎉 '+b.name+'の「'+name+'」がやってきた！'+old.name+'は卒業しました');
+  renderAll();
+}
+const faceImgs={};
+function faceImg(d){ if(!d.face) return null; if(!faceImgs[d.face]){const i=new Image();i.onload=()=>renderAll();i.src=d.face;faceImgs[d.face]=i;} return faceImgs[d.face].complete?faceImgs[d.face]:null; }
+
+/* ================= 距離の追加 ================= */
+function addMeters(m){
+  if(!(m>0)) return;
+  S.total+=m; dog().meters+=m;
+  const k=todayKey(); S.days[k]=(S.days[k]||0)+m;
+  const n=new Date(), h=n.getHours(), mo=n.getMonth()+1, dd=n.getDate();
+  if(Math.random()<Math.min(1,m/300)){
+    const cands=RIDERS.filter(r=>r.cond(h,mo,dd));
+    if(cands.length){const r=cands[Math.floor(Math.random()*cands.length)];
+      if(!S.riders[r.id]){S.riders[r.id]=Date.now();toast(r.e+' '+r.n+' を見つけた！');}
+      S.ridersOn=[...(S.ridersOn||[]).slice(-5),{id:r.id,at:dog().meters}];}
+  }
+  BADGES.forEach(([d,e,nm])=>{ if(S.total>=d && !S.badges[d]){S.badges[d]=Date.now();toast(e+' バッジ「'+nm+'」獲得！');} });
+  const nl=fatLv(dog().meters); if(nl>(dog().fatLv||0)){dog().fatLv=nl; compareMode=false; updCmpBtn(); toast('🍖 '+(nl*10)+'km達成！'+dog().name+'がちょっとふっくらしました（レベル'+nl+'）');}
+  if(dog().meters>=SWAP_AT && !dog().swapNotified){dog().swapNotified=true; setTimeout(()=>toast('🎉 100km達成！「わんこ」画面で新しい子と交換できます'),2700);}
+  save(); renderAll(); if(followHead) showHead();
+}
+
+/* ================= 犬の描画 =================
+   x,y = 胴の左端（しっぽ側）・胴の中心。頭は右。
+   頭・脚・しっぽの大きさは胴の長さに関係なく常に一定（s で決まる）。
+   opt.vis=[左,右] を渡すと、見えている範囲だけ模様を描く（何kmでも軽い） */
+function hash(i){const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x);}
+/* ===== ダックスの描画（ぬいぐるみ風・線なし・ふんわり陰影） =====
+   x = おしり側の端、y = 胴の中心。頭は右向き。
+   胴だけが伸び、頭・耳・脚・しっぽの大きさは常に一定。 */
+function drawDog(ctx, x, y, bodyLen, b, face, opt={}){
+  const s=opt.s||1, vis=opt.vis||[-1e12,1e12];
+  const L=Math.max(bodyLen, 100*s);
+  const F=opt.fat||1, G=y+38*s; y=y-(F-1)*9*s;          // 太るほど胴の中心が上へ（脚は残す）
+  const top=y-19*s*F, bot=y+18*s*F;
+  const lo=Math.max(x-30*s, vis[0]-80*s), hi=Math.min(x+L+60*s, vis[1]+80*s);
+  const long=b.hair==='long', wire=b.hair==='wire';
+  const base=b.base, hiC=shade(base,22), loC=shade(base,-26);
+  const tanC=b.tan||null, belly=(b.belly&&b.belly!==base)?b.belly:null;
+  const legC=tanC||belly||shade(base,6);
+  const wag=opt.wag||0, walk=opt.walk||0;
+  const cells=(step,fn)=>{const i0=Math.floor((lo-x)/step), i1=Math.ceil((hi-x)/step); for(let i=i0;i<=i1;i++) fn(x+i*step,i);};
+  const vgrad=(y0,y1,c)=>{const g=ctx.createLinearGradient(0,y0,0,y1); g.addColorStop(0,shade(c,22)); g.addColorStop(.45,c); g.addColorStop(1,shade(c,-24)); return g;};
+  ctx.save();
+
+  /* 地面の影 */
+  {const sx0=Math.max(x+4*s,lo), sx1=Math.min(x+L+14*s,hi);
+   const g=ctx.createLinearGradient(0,G-3*s,0,G+4*s); g.addColorStop(0,'rgba(90,60,40,0)'); g.addColorStop(.5,'rgba(90,60,40,.16)'); g.addColorStop(1,'rgba(90,60,40,0)');
+   ctx.fillStyle=g; if(sx1>sx0) ctx.fillRect(sx0,G-3*s,sx1-sx0,7*s);
+   [[x+4*s,-1],[x+L+14*s,1]].forEach(([ex])=>{const r=ctx.createRadialGradient(ex,G+.5*s,0,ex,G+.5*s,10*s); r.addColorStop(0,'rgba(90,60,40,.14)'); r.addColorStop(1,'rgba(90,60,40,0)'); ctx.fillStyle=r; ctx.beginPath(); ctx.ellipse(ex,G+.5*s,10*s,3.5*s,0,0,7); ctx.fill();});}
+  /* しっぽ（太めで先が丸い、上向き） */
+  const tw=wag*30*s, tx=x-18*s, ty=top-20*s-tw;
+  if(long){ctx.fillStyle=shade(belly||base,10); ctx.globalAlpha=.9; ctx.beginPath(); ctx.moveTo(x+6*s,top+12*s);
+    ctx.quadraticCurveTo(x-14*s,top+14*s,tx-8*s,ty+16*s); ctx.quadraticCurveTo(tx-4*s,ty+6*s,tx,ty); ctx.quadraticCurveTo(x-4*s,top+2*s,x+6*s,top+6*s); ctx.fill(); ctx.globalAlpha=1;}
+  /* 脚（ずんぐり・まるい足先） */
+  function leg(px,c,i,far){
+    const d=walk?Math.sin(walk+i*Math.PI)*4*s:0, col=far?shade(c,-22):c;
+    const g=ctx.createLinearGradient(0,bot-6*s,0,G); g.addColorStop(0,shade(col,-10)); g.addColorStop(.4,col); g.addColorStop(1,shade(col,-14));
+    ctx.fillStyle=g; roundRect(ctx,px-6.5*s+d*.5,bot-8*s,13*s,G-bot+4*s,6*s); ctx.fill();
+    ctx.fillStyle=shade(col,4); ctx.beginPath(); ctx.ellipse(px+1.5*s+d,G-3.2*s,8.5*s,4.6*s,0,0,7); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.18)'; ctx.beginPath(); ctx.ellipse(px+d,G-5*s,5*s,1.6*s,0,0,7); ctx.fill();
+    if(!far){ctx.strokeStyle='rgba(60,35,20,.28)'; ctx.lineWidth=.9*s; ctx.lineCap='round';
+      [1,4.5].forEach(o=>{ctx.beginPath(); ctx.moveTo(px+o*s+d,G-1*s); ctx.lineTo(px+o*s+d,G-4*s); ctx.stroke();});}
+  }
+  const FX=x+L-6*s, RX=x+15*s;
+  leg(FX+7*s,legC,1,true); leg(RX+7*s,legC,1,true);
+
+  /* 胴（ふっくらした筒） */
+  const hx=x+L+12*s, hy=top-12*s;
+  function bodyPath(){
+    ctx.beginPath();
+    ctx.moveTo(x+18*s,top);
+    ctx.lineTo(x+L-18*s,top);
+    ctx.quadraticCurveTo(x+L-6*s,top-1*s,hx-12*s,hy+4*s);       // 首の後ろ
+    ctx.lineTo(hx+4*s,hy+14*s);                                  // のど
+    ctx.quadraticCurveTo(x+L+12*s,y-2*s,x+L+10*s,y+4*s);         // 胸の前
+    ctx.quadraticCurveTo(x+L+8*s,bot+5*s,x+L-16*s,bot+4*s);      // ふっくらした胸
+    ctx.lineTo(x+22*s,bot);
+    ctx.quadraticCurveTo(x,bot,x,y-1*s);                         // まるいおしり
+    ctx.quadraticCurveTo(x,top,x+18*s,top);
+    ctx.closePath();
+  }
+  bodyPath(); ctx.fillStyle=vgrad(hy-6*s,bot+4*s,base); ctx.fill();
+  /* しっぽ：胴と同じグラデーションで胴の上に重ねる → 継ぎ目が出ない */
+  {// 中心線に沿って太さを徐々に細くした、ねじれのない先細りしっぽ
+   const P0={x:x+16*s,y:top+7*s}, P1={x:x-6*s,y:top-2*s}, P2={x:tx,y:ty};
+   const N=16, Lp=[], Rp=[];
+   for(let i=0;i<=N;i++){const t=i/N, u=1-t;
+     const px=u*u*P0.x+2*u*t*P1.x+t*t*P2.x, py=u*u*P0.y+2*u*t*P1.y+t*t*P2.y;
+     let dx=2*u*(P1.x-P0.x)+2*t*(P2.x-P1.x), dy=2*u*(P1.y-P0.y)+2*t*(P2.y-P1.y); const l=Math.hypot(dx,dy)||1; dx/=l; dy/=l;
+     const w=(7.5-4.5*t)*s; Lp.push([px-dy*w,py+dx*w]); Rp.push([px+dy*w,py-dx*w]);}
+   ctx.fillStyle=vgrad(top-18*s,bot+4*s,base); ctx.beginPath(); ctx.moveTo(Lp[0][0],Lp[0][1]);
+   Lp.forEach(p=>ctx.lineTo(p[0],p[1]));
+   const e=Lp[N], f=Rp[N]; ctx.arc((e[0]+f[0])/2,(e[1]+f[1])/2,3*s,Math.atan2(e[1]-f[1],e[0]-f[0]),Math.atan2(e[1]-f[1],e[0]-f[0])+Math.PI,true);
+   for(let i=N;i>=0;i--) ctx.lineTo(Rp[i][0],Rp[i][1]); ctx.closePath(); ctx.fill();}
+  ctx.save(); bodyPath(); ctx.clip();
+  // タン（お腹・胸）
+  if(belly){const g=ctx.createLinearGradient(0,y+3*s,0,y+11*s); g.addColorStop(0,belly+'00'); g.addColorStop(1,belly);
+    ctx.fillStyle=g; ctx.fillRect(lo,y+3*s,hi-lo,8*s); ctx.fillStyle=belly; ctx.fillRect(lo,y+11*s,hi-lo,bot-y);
+    const cg=ctx.createRadialGradient(x+L+6*s,y+4*s,2*s,x+L+6*s,y+4*s,18*s*F); cg.addColorStop(0,belly); cg.addColorStop(.7,belly); cg.addColorStop(1,belly+'00');
+    ctx.fillStyle=cg; ctx.beginPath(); ctx.arc(x+L+6*s,y+4*s,18*s*F,0,7); ctx.fill();}
+  // ぬいぐるみの陰影：背中のハイライト・お腹側の影
+  {const g=ctx.createLinearGradient(0,top,0,bot); g.addColorStop(0,'rgba(255,255,255,.22)'); g.addColorStop(.3,'rgba(255,255,255,0)'); g.addColorStop(.8,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(60,30,10,.22)');
+   ctx.fillStyle=g; ctx.fillRect(lo,top-30*s,hi-lo,bot-top+40*s);}
+  // 起毛（フェルトの質感）
+  cells(3*s,(px,i)=>{const yy=top+hash(i)*(bot-top); ctx.fillStyle=hash(i+.5)>.5?'rgba(255,255,255,.10)':'rgba(0,0,0,.08)'; ctx.fillRect(px,yy,1.2*s,1.2*s);});
+  // 毛色の模様
+  if(b.spots){ctx.fillStyle=b.spots; ctx.globalAlpha=.45; cells(18*s,(px,i)=>{ctx.beginPath(); ctx.ellipse(px+hash(i)*12*s,top+4*s+hash(i+.3)*16*s,(4+hash(i+.6)*5)*s,(3+hash(i+.9)*3)*s,hash(i)*3,0,7); ctx.fill();}); ctx.globalAlpha=1;}
+  if(wire){cells(3.5*s,(px,i)=>{const yy=top+1*s+hash(i)*(bot-top-4*s); ctx.strokeStyle=hash(i+.2)>.5?'rgba(255,255,255,.22)':'rgba(0,0,0,.18)'; ctx.lineWidth=1*s; ctx.beginPath(); ctx.moveTo(px,yy); ctx.lineTo(px-2.5*s,yy+(hash(i+.7)-.5)*4*s); ctx.stroke();});}
+  if(long){cells(8*s,(px,i)=>{ctx.strokeStyle='rgba(255,255,255,.12)'; ctx.lineWidth=2*s; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(px,top+4*s+hash(i)*6*s); ctx.quadraticCurveTo(px-4*s,top+12*s,px-7*s,top+18*s+hash(i)*8*s); ctx.stroke();});}
+  ctx.restore();
+  // ワイヤーの背中のごわごわ
+  if(wire){ctx.fillStyle=base; cells(4*s,(px,i)=>{if(px<x+14*s||px>x+L-14*s)return; ctx.beginPath(); ctx.ellipse(px,top+.5*s,2.4*s,1.6*s+hash(i)*1.4*s,0,0,7); ctx.fill();});}
+  // ロングの飾り毛（お腹・胸）
+  if(long){const fc=shade(belly||base,8);
+    ctx.fillStyle=fc; cells(7*s,(px,i)=>{if(px<x+22*s||px>x+L-10*s)return; const h=(6+hash(i)*5)*s; ctx.beginPath(); ctx.moveTo(px-5*s,bot-3*s); ctx.quadraticCurveTo(px-2*s,bot+h,px-7*s,bot+h+2*s); ctx.quadraticCurveTo(px+3*s,bot+h*.5,px+3*s,bot-3*s); ctx.fill();});}
+
+  leg(FX,legC,0,false); leg(RX,legC,0,false);
+  if(long){ctx.fillStyle=shade(legC,6); [FX,RX].forEach(px=>{ctx.beginPath(); ctx.moveTo(px-6*s,bot-2*s); ctx.quadraticCurveTo(px-12*s,bot+8*s,px-9*s,bot+14*s); ctx.quadraticCurveTo(px-6*s,bot+6*s,px-4*s,bot+2*s); ctx.fill();});}
+
+  /* 頭 */
+  const HR=18.5*s;
+  const earCol=long?shade(base,-6):shade(base,-16);
+  function ear(ax,ay){
+    const sw=wag*6*s, eL=(long?38:wire?26:34)*s*(b.ear||1);
+    const g=ctx.createLinearGradient(ax,ay,ax,ay+eL); g.addColorStop(0,shade(earCol,-8)); g.addColorStop(.5,earCol); g.addColorStop(1,shade(earCol,-14));
+    ctx.fillStyle=g; ctx.beginPath();
+    ctx.moveTo(ax-4*s,ay-2*s);
+    ctx.bezierCurveTo(ax+18*s,ay-5*s,ax+17*s+sw,ay+eL*.8,ax+5*s+sw,ay+eL);
+    ctx.bezierCurveTo(ax-8*s+sw,ay+eL+4*s,ax-17*s,ay+eL*.5,ax-4*s,ay-2*s); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.12)'; ctx.beginPath(); ctx.ellipse(ax+3*s+sw*.4,ay+eL*.35,3*s,eL*.25,-.1,0,7); ctx.fill();
+    if(long){ctx.fillStyle=earCol; for(let i=0;i<4;i++){const a=ax-6*s+i*4.5*s+sw; ctx.beginPath(); ctx.moveTo(a-2*s,ay+eL-4*s); ctx.quadraticCurveTo(a,ay+eL+8*s,a-3*s,ay+eL+11*s); ctx.quadraticCurveTo(a+3*s,ay+eL+4*s,a+3*s,ay+eL-4*s); ctx.fill();}}
+  }
+  if(face){
+    const fr=21*s, fx=hx+6*s, fy=hy;
+    ctx.save(); ctx.beginPath(); ctx.arc(fx,fy,fr,0,7); ctx.clip(); ctx.drawImage(face,fx-fr,fy-fr,fr*2,fr*2); ctx.restore();
+    ctx.strokeStyle=base; ctx.lineWidth=3*s; ctx.beginPath(); ctx.arc(fx,fy,fr,0,7); ctx.stroke();
+    ear(fx-14*s,fy-10*s);
+    ctx.restore(); return {hx:fx,hy:fy,R:fr};
+  }
+  // 頭の形（まるい頭＋なめらかに伸びるマズル）
+  const sn=b.snout||1, MX=hx+19*s*sn, MY=hy+5*s;
+  function headPath(){
+    ctx.beginPath(); ctx.arc(hx,hy,HR,0,7);
+    ctx.moveTo(MX+16*s,MY); ctx.ellipse(MX,MY,16*s,9.5*s,.06,0,7);
+    ctx.moveTo(hx+14*s,hy-4*s); ctx.ellipse(hx+10*s,hy+1*s,10*s,10*s,0,0,7);
+  }
+  headPath(); ctx.fillStyle=vgrad(hy-HR,hy+HR,base); ctx.fill();
+  ctx.save(); headPath(); ctx.clip();
+  if(tanC){ctx.fillStyle=tanC; ctx.beginPath(); ctx.ellipse(MX+2*s,MY+4*s,17*s,7.5*s,.06,0,7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(hx+2*s,hy+15*s,12*s,5*s,0,0,7); ctx.fill();}
+  else {ctx.fillStyle='rgba(255,255,255,.10)'; ctx.beginPath(); ctx.ellipse(MX+2*s,MY+3*s,15*s,6*s,0,0,7); ctx.fill();}
+  if(b.spots){ctx.fillStyle=b.spots; ctx.globalAlpha=.45; [[-8,-9,4],[3,-13,3]].forEach(([a,c,r])=>{ctx.beginPath(); ctx.arc(hx+a*s,hy+c*s,r*s,0,7); ctx.fill();}); ctx.globalAlpha=1;}
+  {const g=ctx.createLinearGradient(0,hy-HR,0,hy+HR); g.addColorStop(0,'rgba(255,255,255,.2)'); g.addColorStop(.35,'rgba(255,255,255,0)'); g.addColorStop(1,'rgba(60,30,10,.18)'); ctx.fillStyle=g; ctx.fillRect(hx-HR-2*s,hy-HR-2*s,60*s,HR*2+16*s);}
+  for(let i=0;i<60;i++){ctx.fillStyle=hash(i+.5)>.5?'rgba(255,255,255,.10)':'rgba(0,0,0,.07)'; ctx.fillRect(hx-HR+hash(i)*50*s,hy-HR+hash(i+.3)*HR*2,1.2*s,1.2*s);}
+  ctx.restore();
+  // 鼻
+  const NX=MX+15*s, NY=MY-3*s;
+  {const g=ctx.createRadialGradient(NX-1.5*s,NY-1.5*s,.5*s,NX,NY,5.5*s); g.addColorStop(0,'#5a4038'); g.addColorStop(1,'#1e1412');
+   ctx.fillStyle=g; ctx.beginPath(); ctx.ellipse(NX,NY,5.6*s,4.8*s,.1,0,7); ctx.fill();
+   ctx.fillStyle='rgba(255,255,255,.55)'; ctx.beginPath(); ctx.ellipse(NX-1.6*s,NY-2*s,1.8*s,1*s,-.3,0,7); ctx.fill();}
+  // にっこり口
+  ctx.strokeStyle='rgba(50,28,18,.75)'; ctx.lineWidth=1.3*s; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(NX-3*s,MY+6*s); ctx.quadraticCurveTo(MX-2*s,MY+10*s,MX-9*s,MY+5*s); ctx.stroke();
+  // 目（まるくてつぶら）
+  const EX=hx+9*s, EY=hy-3*s;
+  if((opt.blink||0)>0){ctx.strokeStyle='#2a1a14'; ctx.lineWidth=1.8*s; ctx.beginPath(); ctx.arc(EX,EY,3.6*s,Math.PI*.15,Math.PI*.85); ctx.stroke();}
+  else{ctx.fillStyle='#1e1412'; ctx.beginPath(); ctx.ellipse(EX,EY,3.9*s,4.3*s,0,0,7); ctx.fill();
+    ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(EX+1.3*s,EY-1.6*s,1.4*s,0,7); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.6)'; ctx.beginPath(); ctx.arc(EX-1.3*s,EY+1.8*s,.6*s,0,7); ctx.fill();}
+  if(tanC){ctx.fillStyle=tanC; ctx.beginPath(); ctx.ellipse(EX-1*s,EY-8*s,3*s,2.1*s,-.2,0,7); ctx.fill();}
+  if(wire){ctx.fillStyle=shade(base,40); ctx.beginPath(); ctx.ellipse(EX+1*s,EY-7.5*s,5*s,2.2*s,-.25,0,7); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(MX-2*s,MY+6*s); ctx.quadraticCurveTo(MX+6*s,MY+20*s,NX,MY+6*s); ctx.closePath(); ctx.fill();}
+  // 耳（頭にかぶさる大きな垂れ耳）
+  ear(hx-6*s,hy-10*s);
+  // タップ時のハート
+  if(opt.heart){const t=opt.heart; ctx.globalAlpha=Math.min(1,t/20); ctx.fillStyle='#ff6b8a'; const qx=hx+20*s, qy=hy-26*s-(40-t)*.4*s;
+    ctx.beginPath(); ctx.moveTo(qx,qy+4*s); ctx.bezierCurveTo(qx-8*s,qy-3*s,qx-3*s,qy-9*s,qx,qy-4*s); ctx.bezierCurveTo(qx+3*s,qy-9*s,qx+8*s,qy-3*s,qx,qy+4*s); ctx.fill(); ctx.globalAlpha=1;}
+  ctx.restore();
+  return {hx:hx+8*s,hy,R:HR+6*s};
+}
+function roundRect(c,x,y,w,h,r){r=Math.max(0,Math.min(r,w/2,h/2));c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+function tri(c,a,b,d,e,f,g){c.beginPath();c.moveTo(a,b);c.lineTo(d,e);c.lineTo(f,g);c.closePath();}
+function shade(hex,p){const n=parseInt(hex.slice(1),16);let r=(n>>16)+p,g=(n>>8&255)+p,b=(n&255)+p;const c=v=>Math.max(0,Math.min(255,v));return '#'+((1<<24)+(c(r)<<16)+(c(g)<<8)+c(b)).toString(16).slice(1);}
+
+/* ================= 背景（時間帯・季節） ================= */
+function skyColors(){const h=new Date().getHours();
+  if(h>=5&&h<9) return ['#ffd6a5','#cde7f0']; if(h>=9&&h<16) return ['#8ecae6','#e0f4fb'];
+  if(h>=16&&h<19) return ['#f4a261','#ffe8cc']; return ['#1d2b53','#3d4f80'];}
+function groundColor(){const m=new Date().getMonth()+1; if(m==12||m<=2) return '#f1f4f7'; if(m<=5) return '#9bd17a'; if(m<=8) return '#5fae4e'; return '#c9a15b';}
+
+/* ================= ホーム（仮想スクロール） =================
+   画面サイズのキャンバスだけを使い、スクロール位置に合わせて見えている部分を描く。
+   → 何km伸びても縮尺は固定、顔の大きさも変わらない */
+const PX_PER_M=20;           // 1m = 20px（固定）
+const MAX_TRACK=8000000;     // ブラウザのスクロール上限対策（約400kmまでは固定縮尺）
+const TAIL_X=70, HEAD_SPACE=170;
+const scene=document.getElementById('scene'), wrap=document.getElementById('sceneWrap'), track=document.getElementById('track');
+let animT=0, walking=false, barkT=0, headHit=null, curScale=PX_PER_M, followHead=true;
+function fmt(m){return m>=1000?{v:(m/1000).toFixed(m>=100000?1:2),u:'km'}:{v:m.toFixed(m<10?1:0),u:'m'};}
+function scaleFor(m){return Math.min(PX_PER_M, (MAX_TRACK-TAIL_X-HEAD_SPACE)/Math.max(m,1));}
+function tickLbl(v,tick){if(v<1000)return (+v.toFixed(2))+'m';const dec=Math.min(3,Math.max(0,Math.ceil(-Math.log10(tick/1000)-1e-9)));return (v/1000).toFixed(dec)+'km';}
+function niceTick(pxPerM){ // 画面上で約150px間隔になる目盛り
+  const t=150/pxPerM; const p=Math.pow(10,Math.floor(Math.log10(t)));
+  for(const k of[1,2,5,10]) if(t<=k*p) return k*p; return 10*p;}
+wrap.addEventListener('scroll',()=>{followHead=(wrap.scrollLeft+wrap.clientWidth>=wrap.scrollWidth-40);},{passive:true});
+function showHead(){followHead=true;layoutTrack();wrap.scrollLeft=wrap.scrollWidth;}
+function layoutTrack(){
+  const m=dog().meters; curScale=scaleFor(m);
+  const bodyPx=Math.max(40,m*curScale);
+  const W=Math.max(wrap.clientWidth, TAIL_X+bodyPx+HEAD_SPACE);
+  if(track.style.width!==W+'px'){track.style.width=W+'px'; if(followHead) wrap.scrollLeft=wrap.scrollWidth;}
+  return bodyPx;
+}
+function renderHome(){
+  const d=dog(), b=breedOf(d.breed), m=d.meters;
+  const f=fmt(m); document.getElementById('lenTxt').textContent=f.v; document.getElementById('lenUnit').textContent=f.u;
+  const t=fmt(S.days[todayKey()]||0); document.getElementById('todayTxt').textContent='今日 '+t.v+' '+t.u+'　／　合計 '+fmt(S.total).v+' '+fmt(S.total).u;
+  document.getElementById('dogname').textContent=d.name+'（'+b.name+'）';
+  const bodyPx=layoutTrack();
+  const VW=wrap.clientWidth||360, Hh=250, dpr=Math.min(2,window.devicePixelRatio||1);
+  if(scene.width!==Math.round(VW*dpr)||scene.height!==Math.round(Hh*dpr)){scene.width=Math.round(VW*dpr); scene.height=Math.round(Hh*dpr); scene.style.width=VW+'px';}
+  const sl=wrap.scrollLeft;
+  const c=scene.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0);
+  const [s1,s2]=skyColors(); const g=c.createLinearGradient(0,0,0,Hh); g.addColorStop(0,s1); g.addColorStop(1,s2); c.fillStyle=g; c.fillRect(0,0,VW,Hh);
+  // 遠景の山（ゆっくり流れる）
+  c.fillStyle='#ffffff55'; const ms=180, off=sl*0.3, i0=Math.floor(off/ms)-1;
+  for(let i=i0;i<i0+VW/ms+3;i++){const x=i*ms-off; c.beginPath();c.moveTo(x-50,170);c.lineTo(x+40,90+hash(i)*40);c.lineTo(x+150,170);c.fill();}
+  c.fillStyle=groundColor(); c.fillRect(0,185,VW,Hh-185);
+  // 世界座標で描く
+  c.save(); c.translate(-sl,0);
+  // 距離目盛り（しっぽからの距離）
+  c.fillStyle='#0006'; c.font='10px sans-serif';
+  const tick=niceTick(curScale), v0=Math.max(tick,Math.floor((sl-TAIL_X)/curScale/tick)*tick);
+  for(let v=v0; v<m && TAIL_X+v*curScale<sl+VW+50; v+=tick){const px=TAIL_X+v*curScale; c.fillRect(px,190,1,8); c.fillText(tickLbl(v,tick),px+2,208);}
+  const hd=drawDog(c,TAIL_X,146,bodyPx,b,faceImg(d),{walk:walking?animT/3:0,wag:Math.sin(animT/(walking?4:6))*.2,vis:[sl,sl+VW],blink:(animT%220<8)?1:0,heart:barkT>0?barkT:0,fat:fatF(shownLv(d))});
+  headHit={x:hd.hx,y:hd.hy,r:hd.R*1.4};
+  c.font='20px sans-serif'; (S.ridersOn||[]).forEach((o,i)=>{const rr=RIDERS.find(x=>x.id===o.id); if(!rr) return; const px=TAIL_X+Math.min(o.at,m)*curScale; c.font='16px sans-serif'; c.fillText(rr.e, Math.max(TAIL_X+20,Math.min(px, TAIL_X+bodyPx-40))-8, 186+(i%2)*4);});
+  if(barkT>0){c.fillStyle='#fff';c.strokeStyle='#3a2e25';c.lineWidth=2;roundRect(c,hd.hx+14,hd.hy-62,70,32,16);c.fill();c.stroke();c.fillStyle='#3a2e25';c.font='bold 16px sans-serif';c.fillText('ワン♪',hd.hx+20,hd.hy-40);}
+  c.restore();
+  // 画面中央が しっぽから何m地点か
+  const here=Math.max(0,Math.min(m,(sl+VW/2-TAIL_X)/curScale));
+  document.getElementById('posLbl').textContent=compareMode?('🔍 太る前（レベル'+shownLv(d)+'）を表示中'):followHead?'🐶 顔のあたり':('しっぽから '+fmt(here).v+fmt(here).u+' 地点');
+  document.getElementById('scaleLbl').textContent=curScale>=1?('縮尺 1m = '+(+curScale.toFixed(1))+'px'):('縮尺 1px = '+(+(1/curScale).toFixed(1))+'m');
+}
+scene.addEventListener('click',e=>{const rc=scene.getBoundingClientRect();const x=e.clientX-rc.left+wrap.scrollLeft,y=e.clientY-rc.top;
+  if(headHit&&Math.hypot(x-headHit.x,y-headHit.y)<headHit.r){barkT=40; try{if(navigator.vibrate)navigator.vibrate(60);}catch(_){}}});
+function loop(){animT++; if(barkT>0)barkT--; if(document.getElementById('p-home').classList.contains('show')){try{renderHome();}catch(e){showErr(e);}} requestAnimationFrame(loop);}
+
+/* ================= 全体を見る ================= */
+function cmpSet(m){const small=LANDMARKS.filter(l=>l[0]<=m), big=LANDMARKS.filter(l=>l[0]>m); return {small:small.slice(-2), next:big[0]||null};}
+function timesTxt(m,l){const r=m/l[0]; return r>=100?Math.round(r).toLocaleString()+'個分':r>=10?r.toFixed(1)+'個分':r.toFixed(2)+'個分';}
+function renderOverview(target){
+  const cv=target||document.getElementById('overview'); const W=target?1080:(cv.clientWidth||340), H=target?760:380, dpr=target?1:Math.min(2,window.devicePixelRatio||1);
+  cv.width=W*dpr; cv.height=H*dpr; const c=cv.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0);
+  const k=target?2:1, d=dog(), b=breedOf(d.breed), m=Math.max(d.meters,0.4);
+  const [s1,s2]=skyColors(); const g=c.createLinearGradient(0,0,0,H); g.addColorStop(0,s1); g.addColorStop(1,s2); c.fillStyle=g; c.fillRect(0,0,W,H);
+  c.fillStyle=groundColor(); c.fillRect(0,H*.40,W,H*.60);
+  const {small,next}=cmpSet(m); const rows=[...small, ...(next?[next]:[])];
+  const maxLen=Math.max(m, ...rows.map(l=>l[0])); const left=24*k, usable=W-left-24*k, sc=usable/maxLen;
+  c.fillStyle=s1==='#1d2b53'?'#fff':'#3a2e25'; c.font='bold '+(17*k)+'px sans-serif';
+  c.fillText(d.name+' の長さ：'+fmt(d.meters).v+' '+fmt(d.meters).u,left,26*k);
+  c.font=(11*k)+'px sans-serif'; c.fillText('下のバーはすべて同じ縮尺（本当の比率）で並べています',left,44*k);
+  const headW=76*k, bodyPx=Math.max(8*k, m*sc-headW);
+  drawDog(c,left+30*k,H*.40-40*k*.8,bodyPx,b,faceImg(d),{s:k*.8,fat:fatF(fatLv(d.meters))});
+  c.fillStyle='#e07a3f'; roundRect(c,left,H*.40+8*k,Math.max(4,m*sc),10*k,5*k); c.fill();
+  c.fillStyle='#3a2e25'; c.font='bold '+(12*k)+'px sans-serif'; c.fillText('🐾 '+d.name+'　'+fmt(d.meters).v+fmt(d.meters).u,left,H*.40+34*k);
+  const rowH=(H*.60-56*k)/Math.max(1,rows.length);
+  rows.forEach((l,i)=>{const y=H*.40+48*k+i*rowH, isNext=next&&l===next, w=Math.max(4,l[0]*sc);
+    if(isNext){c.setLineDash([6*k,4*k]);c.strokeStyle='#3a2e25';c.lineWidth=1.5*k;roundRect(c,left,y,w,10*k,5*k);c.stroke();c.setLineDash([]);}
+    else {c.fillStyle='#2a9d8f';roundRect(c,left,y,w,10*k,5*k);c.fill();}
+    c.fillStyle='#3a2e25'; c.font=(12*k)+'px sans-serif';
+    c.fillText(l[1]+' '+l[2]+'（'+fmt(l[0]).v+fmt(l[0]).u+'）',left,y+25*k);
+    c.font='bold '+(12*k)+'px sans-serif'; c.fillStyle=isNext?'#c0562a':'#1f6f66';
+    c.fillText(isNext?'次の目標：あと'+fmt(l[0]-d.meters).v+fmt(l[0]-d.meters).u+'（'+Math.floor(d.meters/l[0]*100)+'%）':'→ '+timesTxt(d.meters,l),left+12*k,y+40*k);
+  });
+  c.strokeStyle='#e07a3f'; c.setLineDash([3*k,3*k]); c.lineWidth=1.5*k; c.beginPath(); c.moveTo(left+m*sc,H*.40); c.lineTo(left+m*sc,H-8*k); c.stroke(); c.setLineDash([]);
+  if(target){c.font=(11*k)+'px sans-serif';c.fillStyle='#3a2e25';c.fillText('のびるわんこ '+todayKey(),W-170*k,H-10*k);}
+  if(!target){
+    document.getElementById('ovTxt').innerHTML=small.length?('いまは <b>'+small[small.length-1][1]+small[small.length-1][2]+' '+timesTxt(d.meters,small[small.length-1])+'</b>'+(next?'　次は '+next[1]+next[2]+'！':'')):'まずは歩いてみよう！';
+    const idx=LANDMARKS.findIndex(l=>l[0]>d.meters); const nI=idx<0?LANDMARKS.length:idx;
+    const st=Math.max(0,Math.min(nI-3,LANDMARKS.length-5)); const pick=LANDMARKS.slice(st,st+5); // 達成済み3つ＋次の目標2つ（最大5個）
+    document.getElementById('cmpList').innerHTML=pick.map(l=>{const ok=d.meters>=l[0];const pct=Math.min(100,d.meters/l[0]*100);
+      return `<div style="display:block"><div style="display:flex;justify-content:space-between"><span>${ok?'✅':'⬜'} ${l[1]} ${l[2]}（${fmt(l[0]).v}${fmt(l[0]).u}）</span><b>${ok?timesTxt(d.meters,l):'あと'+fmt(l[0]-d.meters).v+fmt(l[0]-d.meters).u}</b></div>
+      <div style="height:6px;background:#eee;border-radius:3px;margin-top:3px"><div style="height:6px;width:${pct}%;background:${ok?'#2a9d8f':'#e07a3f'};border-radius:3px"></div></div></div>`;}).join('');
+    const km=d.meters/1000; document.getElementById('mapList').innerHTML=PLACES.map(p=>`<div><span>${km>=p[0]?'✅':'⬜'} ${p[1]}（約${p[0]}km）</span><span>${km>=p[0]?'到達！':'あと'+(p[0]-km).toFixed(1)+'km'}</span></div>`).join('');}
+}
+document.getElementById('btnSave').onclick=async()=>{
+  const cv=document.createElement('canvas'); renderOverview(cv);
+  cv.toBlob(async blob=>{const file=new File([blob],'nobiru_'+todayKey()+'.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'のびるわんこ'});return;}catch(e){}}
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();});
+};
+
+/* ================= わんこ設定 ================= */
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+document.getElementById('btnSwap').onclick=()=>{if(!canSwap())return; swapMode=!swapMode; renderAll();
+  if(swapMode) document.getElementById('breedGrid').scrollIntoView({behavior:'smooth',block:'start'});};
+function renderDogPage(){
+  const d=dog();
+  const kn=document.getElementById('kennel'); kn.innerHTML='';
+  S.dogs.forEach((x,i)=>{const el=document.createElement('div');el.className='k'+(i===S.cur?' sel':'');
+    const cv=document.createElement('canvas');cv.width=168;cv.height=100;drawDog(cv.getContext('2d'),26,58,80,breedOf(x.breed),faceImg(x),{s:.8,fat:fatF(fatLv(x.meters))});
+    el.appendChild(cv);el.insertAdjacentHTML('beforeend',`<div>${x.retired?'🎓 ':''}${esc(x.name)}<br>${fmt(x.meters).v}${fmt(x.meters).u}${x.retired?'<br>卒業':''}</div>`);
+    el.onclick=()=>toast(x.retired?('🎓 '+x.name+'（'+fmt(x.meters).v+fmt(x.meters).u+'で卒業）'):('🐾 いまの子：'+x.name));kn.appendChild(el);});
+  const lv=fatLv(d.meters), nx=FAT_STEP-(d.meters%FAT_STEP);
+  document.getElementById('nextDog').textContent=lv>=FAT_MAX?('体型レベル'+lv+'（最大）'):('体型レベル'+lv+'／次にふっくらするまで あと'+fmt(nx).v+fmt(nx).u);
+  [['fatBefore',Math.max(0,lv-1),lv<1?'まだ変化なし':'太る前（レベル'+Math.max(0,lv-1)+'）'],['fatAfter',lv,'今（レベル'+lv+'）']].forEach(([id,l,t])=>{
+    const cv=document.getElementById(id), c=cv.getContext('2d'); c.clearRect(0,0,cv.width,cv.height);
+    drawDog(c,40,118,140,breedOf(d.breed),faceImg(d),{s:1.4,fat:fatF(l)}); document.getElementById(id+'Lbl').textContent=t;});
+  {const pct=Math.min(100,d.meters/SWAP_AT*100); document.getElementById('swapBar').style.width=pct+'%';
+   const bt=document.getElementById('btnSwap');
+   if(canSwap()){bt.disabled=false;bt.style.opacity=1;bt.textContent=swapMode?'やめる':'新しい子をむかえる';
+     document.getElementById('swapTxt').textContent=swapMode?'↓ 下の一覧から、新しい子の種類をタップしてください':(d.name+'が100kmを達成！新しい子と交換できます（'+d.name+'は卒業して犬小屋に残ります）');}
+   else{bt.disabled=true;bt.style.opacity=.45;bt.textContent='新しい子をむかえる';
+     document.getElementById('swapTxt').textContent='交換まで あと'+fmt(SWAP_AT-d.meters).v+fmt(SWAP_AT-d.meters).u+'（'+Math.floor(pct)+'%）';}
+   document.querySelector('#breedGrid').parentElement.querySelector('h3').textContent=swapMode?'🔄 新しい子の種類をえらぶ':'ダックスの種類（この子の見た目を変更）';}
+  const gr=document.getElementById('breedGrid'); gr.innerHTML='';
+  BREEDS.forEach(b=>{const el=document.createElement('div');el.className='breed'+(b.id===d.breed?' sel':'');
+    const cv=document.createElement('canvas');cv.width=200;cv.height=120;drawDog(cv.getContext('2d'),30,62,90,b,null,{s:.9});
+    el.appendChild(cv);el.insertAdjacentHTML('beforeend','<div>'+b.name+'</div>');
+    el.onclick=()=>{if(swapMode){doSwap(b.id);return;} d.breed=b.id;save();renderAll();toast(b.name+'に変更しました');};gr.appendChild(el);});
+}
+
+/* ================= 記録 ================= */
+function renderLog(){
+  const now=new Date(); let w=0,mo=0,y=0;
+  for(const [k,v] of Object.entries(S.days)){const d=new Date(k+'T00:00:00');const diff=(now-d)/864e5;
+    if(diff<7)w+=v; if(d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear())mo+=v; if(d.getFullYear()===now.getFullYear())y+=v;}
+  const r=(a,b)=>`<div><span>${a}</span><b>${fmt(b).v} ${fmt(b).u}</b></div>`;
+  document.getElementById('sumList').innerHTML=r('今日',S.days[todayKey()]||0)+r('最近7日',w)+r('今月',mo)+r('今年',y)+r('累計（全員）',S.total)
+    +`<div><span>歩数換算（今日）</span><b>約${Math.round((S.days[todayKey()]||0)/S.stride).toLocaleString()} 歩</b></div>`;
+  document.getElementById('badgeList').innerHTML=BADGES.map(([d,e,n])=>`<div class="badge ${S.badges[d]?'got':''}"><b>${e}</b>${S.badges[d]?n:'？？？'}</div>`).join('');
+  document.getElementById('riderList').innerHTML=RIDERS.map(x=>`<div class="badge ${S.riders[x.id]?'got':''}"><b>${x.e}</b>${S.riders[x.id]?x.n:'？？？'}</div>`).join('');
+  document.getElementById('strideIn').value=S.stride;
+  document.getElementById('autoStepIn').checked=S.autoStep!==false;
+  {const hk=S.hk||{}, ks=Object.keys(hk).sort().reverse().slice(0,5);
+   document.getElementById('hkList').innerHTML=(S.hkLast?`<div><span>最終同期</span><b>${new Date(S.hkLast).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</b></div>`:'<div><span>まだ同期していません</span></div>')
+     +ks.map(k=>`<div><span>${k}</span><b>${fmt(hk[k]).v} ${fmt(hk[k]).u}</b></div>`).join('');}
+  const cv=document.getElementById('weekCv'),W=cv.clientWidth||340,H=140;cv.width=W*2;cv.height=H*2;const c=cv.getContext('2d');c.scale(2,2);
+  const arr=[];for(let i=6;i>=0;i--){const d=new Date(Date.now()-i*864e5);const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');arr.push([d.getDate()+'日',S.days[k]||0]);}
+  const mx=Math.max(1,...arr.map(a=>a[1]));const bw=W/7;c.font='10px sans-serif';
+  arr.forEach(([l,v],i)=>{const h=(H-34)*v/mx;c.fillStyle=i===6?'#e07a3f':'#f2b48a';roundRect(c,i*bw+6,H-18-h,bw-12,Math.max(h,1),4);c.fill();c.fillStyle='#3a2e25';c.textAlign='center';c.fillText(l,i*bw+bw/2,H-5);if(v)c.fillText((v/1000).toFixed(1),i*bw+bw/2,H-22-h);});
+}
+document.getElementById('autoStepIn').onchange=e=>{S.autoStep=e.target.checked;save();toast(e.target.checked?'次回から自動で歩数計測を始めます':'自動歩数計測をオフにしました');};
+document.getElementById('strideIn').onchange=e=>{const v=parseFloat(e.target.value);if(v>0.2&&v<2){S.stride=v;save();}};
+document.getElementById('btnReset').onclick=()=>{let ok=true;try{ok=confirm('すべての記録とわんこを削除しますか？');}catch(e){ok=true;} if(ok){store.del(KEY);try{location.reload();}catch(e){}}};
+
+/* ================= ヘルスケア同期（URLパラメータ） =================
+   ?hk=YYYY-MM-DD_km  （複数日はカンマ区切り）
+   ?hs=YYYY-MM-DD_歩数（距離が取れない場合。歩幅で換算）
+   その日の記録をヘルスケアの値まで引き上げる（すでに多い場合は何もしない）→ 二重加算なし */
+function parseNum(v){return parseFloat(String(v).replace(/[^0-9.,]/g,'').replace(',','.'));}
+function normDate(d){const m=String(d).match(/(\d{4})\D?(\d{1,2})\D?(\d{1,2})/); if(!m) return null; return m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');}
+function syncHealth(){
+  let q; try{q=new URLSearchParams(location.search);}catch(e){return;}
+  const items=[];
+  const take=(key,toM)=>{const raw=q.get(key); if(!raw) return; raw.split(/[,;\s]+(?=\d{4})/).forEach(t=>{const i=t.lastIndexOf('_'); if(i<0) return;
+    const d=normDate(t.slice(0,i)), v=parseNum(t.slice(i+1)); if(d&&v>=0&&v<300000) items.push([d,toM(v)]);});};
+  take('hk',v=>v*1000); take('hs',v=>v*S.stride);
+  if(!items.length) return;
+  S.hk=S.hk||{}; let added=0;
+  items.forEach(([d,m])=>{S.hk[d]=Math.max(S.hk[d]||0,m); const cur=S.days[d]||0; const delta=m-cur;
+    if(delta>0.5){ if(d===todayKey()) addMeters(delta); else {S.days[d]=cur+delta; S.total+=delta; dog().meters+=delta;} added+=delta; }});
+  S.hkLast=Date.now(); save();
+  toast(added>0?('❤️ ヘルスケアから '+fmt(added).v+fmt(added).u+' 反映しました'):'❤️ ヘルスケアと同期済みです（追加なし）');
+  try{history.replaceState(null,'',location.pathname);}catch(e){}
+  renderAll(); showHead();
+}
+/* アプリを開いたら自動で歩数計測（iPhoneは最初の1タップで許可が必要） */
+function autoStep(){
+  if(S.autoStep===false||stepOn) return;
+  const needPerm=typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function';
+  if(!needPerm){toggleStep(true); return;}
+  st('👣 画面のどこかをタップすると歩数計測を自動で始めます');
+  const once=()=>{document.removeEventListener('touchend',once,true);document.removeEventListener('click',once,true); if(!stepOn&&S.autoStep!==false) toggleStep(true);};
+  document.addEventListener('touchend',once,true); document.addEventListener('click',once,true);
+}
+
+/* ================= 計測：GPS ================= */
+let gpsId=null, lastPos=null, wakeLock=null, gpsSum=0;
+async function keepAwake(on){try{if(on&&'wakeLock' in navigator){wakeLock=await navigator.wakeLock.request('screen');}else if(wakeLock){wakeLock.release();wakeLock=null;}}catch(e){}}
+function hav(a,b){const R=6371000,t=x=>x*Math.PI/180;const dl=t(b.latitude-a.latitude),dn=t(b.longitude-a.longitude);
+  const h=Math.sin(dl/2)**2+Math.cos(t(a.latitude))*Math.cos(t(b.latitude))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
+const st=t=>document.getElementById('status').innerHTML=t;
+document.getElementById('btnGps').onclick=()=>{
+  const btn=document.getElementById('btnGps');
+  if(gpsId!==null){navigator.geolocation.clearWatch(gpsId);gpsId=null;lastPos=null;walking=false;keepAwake(false);btn.textContent='📍 GPSでおさんぽ開始';btn.classList.remove('on');btn.classList.add('pri');
+    st('おさんぽ終了：今回 '+fmt(gpsSum).v+fmt(gpsSum).u+' 伸びました！');return;}
+  if(stepOn) toggleStep();
+  if(!navigator.geolocation){st('この端末ではGPSが使えません。');return;}
+  gpsSum=0; st('GPSを取得中…（屋外のほうが正確です）');
+  gpsId=navigator.geolocation.watchPosition(p=>{
+    const c=p.coords; if(c.accuracy>35){st('GPS精度待ち（±'+Math.round(c.accuracy)+'m）…');return;}
+    if(!lastPos){lastPos={c,t:p.timestamp};st('計測中 🐕 今回 0m');walking=true;return;}
+    const d=hav(lastPos.c,c), dt=(p.timestamp-lastPos.t)/1000;
+    if(d<Math.max(4,c.accuracy*.4)) return;
+    if(dt>0&&d/dt>8){lastPos={c,t:p.timestamp};st('速すぎる移動（乗り物？）は除外しました');return;}
+    lastPos={c,t:p.timestamp}; gpsSum+=d; addMeters(d); walking=true;
+    const pace=dt>0?1000/(d/dt):0;
+    st('計測中 🐕 今回 <b>'+fmt(gpsSum).v+fmt(gpsSum).u+'</b>（精度±'+Math.round(c.accuracy)+'m'+(pace?'／ペース約'+Math.floor(pace/60)+'分'+String(Math.round(pace%60)).padStart(2,'0')+'秒/km':'')+'）');
+  },err=>st('GPSエラー：'+err.message+'<br>位置情報の許可を確認してください（https または ローカルで開く必要があります）。'),{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+  keepAwake(true); btn.textContent='⏹ おさんぽ終了'; btn.classList.remove('pri'); btn.classList.add('on');
+};
+
+/* ================= 計測：歩数 ================= */
+let stepOn=false, steps=0, lastPeak=0, avgA=9.8, above=false;
+function onMotion(e){const a=e.accelerationIncludingGravity; if(!a||a.x==null) return;
+  const mag=Math.hypot(a.x,a.y,a.z); avgA=avgA*.95+mag*.05; const now=performance.now();
+  if(!above&&mag>avgA+1.6&&now-lastPeak>280){above=true;lastPeak=now;steps++;walking=true;
+    if(steps%5===0){addMeters(S.stride*5);} st('歩数計測中 👣 <b>'+steps+'歩</b>（約'+fmt(steps*S.stride).v+fmt(steps*S.stride).u+'・歩幅'+S.stride+'m）');}
+  if(mag<avgA) above=false;}
+async function toggleStep(forceOn){
+  if(forceOn===true&&stepOn) return;
+  const btn=document.getElementById('btnStep');
+  if(stepOn&&forceOn!==true){window.removeEventListener('devicemotion',onMotion);stepOn=false;walking=false;keepAwake(false);btn.textContent='👣 歩数で計測';btn.classList.remove('on');
+    st('歩数計測を終了：'+steps+'歩');return;}
+  if(gpsId!==null) document.getElementById('btnGps').click();
+  try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission){const r=await DeviceMotionEvent.requestPermission();if(r!=='granted'){st('モーションの許可が必要です');return;}}}catch(e){st('モーションセンサーの許可を取得できませんでした');return;}
+  steps=0; window.addEventListener('devicemotion',onMotion); stepOn=true; keepAwake(true);
+  btn.textContent='⏹ 歩数計測を終了'; btn.classList.add('on'); st('歩数計測中 👣 スマホを持って歩いてください');
+}
+document.getElementById('btnStep').onclick=()=>toggleStep();
+const far=()=>wrap.scrollWidth>wrap.clientWidth*6; // 長いときは一瞬で移動
+document.getElementById('btnCmp').onclick=()=>{const lv=fatLv(dog().meters);
+  if(lv<1){toast('10km歩くと少し太ります。まだ比べる前の体型はありません（あと'+fmt(FAT_STEP-dog().meters).v+fmt(FAT_STEP-dog().meters).u+'）');return;}
+  compareMode=!compareMode; updCmpBtn(); showHead();};
+function updCmpBtn(){const bt=document.getElementById('btnCmp'); bt.textContent=compareMode?'↩ 今の体型に戻す':'🔍 太る前と比べる'; bt.classList.toggle('on',compareMode);}
+document.getElementById('toHead').onclick=()=>{followHead=true;wrap.scrollTo({left:wrap.scrollWidth,behavior:far()?'auto':'smooth'});};
+document.getElementById('toTail').onclick=()=>{followHead=false;wrap.scrollTo({left:0,behavior:far()?'auto':'smooth'});};
+document.getElementById('btnMan').onclick=()=>{const v=parseFloat(document.getElementById('manKm').value);
+  if(v>0&&v<200){addMeters(v*1000);document.getElementById('manKm').value='';toast(fmt(v*1000).v+fmt(v*1000).u+' 伸びました！');} else toast('0〜200kmで入力してください');};
+
+/* ================= 共通 ================= */
+let tt; function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2600);}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('act'));b.classList.add('act');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('show'));document.getElementById('p-'+b.dataset.p).classList.add('show');
+  if(compareMode){compareMode=false;updCmpBtn();} swapMode=false; renderAll(); if(b.dataset.p==='home') showHead(); window.scrollTo(0,0);});
+function renderAll(){try{renderAll_();}catch(e){showErr(e);}}
+function renderAll_(){const p=document.querySelector('.page.show').id;
+  if(p==='p-home')renderHome(); if(p==='p-view')renderOverview(); if(p==='p-dog')renderDogPage(); if(p==='p-log')renderLog();}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(gpsId!==null||stepOn))keepAwake(true);});
+window.addEventListener('resize',()=>{if(followHead)showHead();});
+renderAll(); showHead(); setTimeout(showHead,100); loop();
+try{syncHealth();}catch(e){showErr(e);} autoStep();
+if(!STORE_OK) setTimeout(()=>toast('この画面では記録を保存できません。ダウンロードしてブラウザで開くと保存されます'),800);
+</script>
+</body>
+</html>
